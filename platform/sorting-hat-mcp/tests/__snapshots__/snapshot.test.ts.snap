@@ -1,0 +1,12 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Patronus form — snapshot (deterministic) > snapshot: 'user-123' → form (update snapshot if intentional change) 1`] = `"horse"`;
+
+exports[`Patronus form — snapshot (deterministic) > snapshot: 'user-456' → form (update snapshot if intentational change) 1`] = `"stag"`;
+
+exports[`Patronus form — snapshot (deterministic) > snapshot: castPatronus('user-789', expecto_patronum, false) 1`] = `
+{
+  "corporeal": false,
+  "form": "phoenix",
+}
+`;
