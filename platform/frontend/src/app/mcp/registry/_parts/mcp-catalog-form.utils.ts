@@ -34,13 +34,9 @@ export function transformFormToApiData(
 
   // Handle local configuration
   if (values.serverType === "local" && values.localConfig) {
-    // Parse arguments string into array
-    const argumentsArray = values.localConfig.arguments
-      ? values.localConfig.arguments
-          .split("\n")
-          .map((arg) => arg.trim())
-          .filter((arg) => arg.length > 0)
-      : [];
+    // Parse arguments string into array. Supports both JSON array format
+    // (paste from MCP server configs) and one-per-line plain text.
+    const argumentsArray = parseArgumentsString(values.localConfig.arguments);
 
     data.localConfig = {
       command: values.localConfig.command || undefined,
@@ -978,6 +974,45 @@ function getOAuthGrantType(
  * stripEnvVarQuotes('"mismatched\'') // returns '"mismatched\''
  * stripEnvVarQuotes('') // returns ''
  */
+/**
+ * Parse an arguments string that may be a JSON array or one-argument-per-line
+ * plain text. Returns the parsed string array (empty array for null/empty input).
+ *
+ * Acceptable inputs:
+ * - JSON array:  `["run", "--init", "--rm"]`
+ * - Plain text:  `run\n--init\n--rm`
+ *
+ * @param raw - The raw textarea value, or undefined/null
+ * @returns Array of argument strings
+ */
+function parseArgumentsString(raw: string | null | undefined): string[] {
+  const trimmed = (raw ?? "").trim();
+  if (!trimmed) {
+    return [];
+  }
+
+  // Try JSON array first — trim outer whitespace so that pasted JSON
+  // (e.g. ` ["run", "--init"]\n`) is still recognised.
+  if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) {
+        return parsed
+          .map((item) => (typeof item === "string" ? item.trim() : String(item)))
+          .filter((item) => item.length > 0);
+      }
+    } catch {
+      // Not valid JSON — fall through to line-based parsing.
+    }
+  }
+
+  // Plain text: one argument per line.
+  return trimmed
+    .split("\n")
+    .map((arg) => arg.trim())
+    .filter((arg) => arg.length > 0);
+}
+
 export function stripEnvVarQuotes(value: string): string {
   if (!value || value.length < 2) {
     return value;
