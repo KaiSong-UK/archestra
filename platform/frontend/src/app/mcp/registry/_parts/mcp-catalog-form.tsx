@@ -1424,22 +1424,82 @@ export function McpCatalogForm({
                   <FormField
                     control={form.control}
                     name="localConfig.arguments"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>
-                          Arguments (one per line)
-                          <ReinstallHint show={isArgumentsDirty} />
-                        </FormLabel>
-                        <FormControl>
-                          <Textarea
-                            placeholder={`/path/to/server.js\n--verbose`}
-                            className="font-mono min-h-20"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
+                    render={({ field }) => {
+                      /**
+                       * Handle paste of JSON config formats into the Arguments textarea.
+                       * Converts JSON arrays / MCP server configs to newline-separated args,
+                       * so users can copy-paste MCP server configs from catalogs and docs.
+                       *
+                       * Supported formats:
+                       *   ["--port", "8080"]                   → --port\n8080
+                       *   {"args": ["--port", "8080"]}         → --port\n8080
+                       *   {"arguments": ["--port", "8080"]}    → --port\n8080
+                       *   Full MCP config with args field      → extracted args
+                       */
+                      const handleArgsPaste = (
+                        e: React.ClipboardEvent<HTMLTextAreaElement>,
+                      ) => {
+                        const pasted = e.clipboardData.getData("text").trim();
+                        if (!pasted) return;
+
+                        let parsed: unknown;
+                        try {
+                          parsed = JSON.parse(pasted);
+                        } catch {
+                          // Not JSON — let default paste behavior handle it
+                          return;
+                        }
+
+                        let argsArray: string[] | null = null;
+
+                        if (Array.isArray(parsed)) {
+                          // Direct JSON array: ["--port", "8080"]
+                          argsArray = parsed.filter(
+                            (item): item is string => typeof item === "string",
+                          );
+                        } else if (
+                          parsed !== null &&
+                          typeof parsed === "object"
+                        ) {
+                          const obj = parsed as Record<string, unknown>;
+                          // Try common args/arguments fields
+                          const candidate =
+                            (Array.isArray(obj.args) && obj.args) ||
+                            (Array.isArray(obj.arguments) && obj.arguments) ||
+                            null;
+                          if (candidate) {
+                            argsArray = candidate.filter(
+                              (item): item is string =>
+                                typeof item === "string",
+                            );
+                          }
+                        }
+
+                        if (argsArray && argsArray.length > 0) {
+                          e.preventDefault();
+                          field.onChange(argsArray.join("\n"));
+                        }
+                        // If JSON but no recognizable args array, fall through to default paste
+                      };
+
+                      return (
+                        <FormItem>
+                          <FormLabel>
+                            Arguments (one per line)
+                            <ReinstallHint show={isArgumentsDirty} />
+                          </FormLabel>
+                          <FormControl>
+                            <Textarea
+                              placeholder={`/path/to/server.js\n--verbose`}
+                              className="font-mono min-h-20"
+                              onPaste={handleArgsPaste}
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      );
+                    }}
                   />
 
                   <FormField
