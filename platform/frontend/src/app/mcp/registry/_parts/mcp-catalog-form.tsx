@@ -1427,12 +1427,12 @@ export function McpCatalogForm({
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>
-                          Arguments (one per line)
+                          Arguments (one per line, or paste a JSON array)
                           <ReinstallHint show={isArgumentsDirty} />
                         </FormLabel>
                         <FormControl>
                           <Textarea
-                            placeholder={`/path/to/server.js\n--verbose`}
+                            placeholder={`--arg1\nvalue1\n--arg2\n\nor paste JSON:\n["--arg1", "value1", "--arg2"]`}
                             className="font-mono min-h-20"
                             {...field}
                           />

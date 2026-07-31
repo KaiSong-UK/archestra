@@ -34,13 +34,33 @@ export function transformFormToApiData(
 
   // Handle local configuration
   if (values.serverType === "local" && values.localConfig) {
-    // Parse arguments string into array
-    const argumentsArray = values.localConfig.arguments
-      ? values.localConfig.arguments
+    // Parse arguments string into array.
+    // Supports two formats:
+    //  1. One argument per line (existing behavior)
+    //  2. JSON array, e.g. ["--arg1", "value1", "--arg2"]
+    let argumentsArray: string[] = [];
+    if (values.localConfig.arguments) {
+      const trimmed = values.localConfig.arguments.trim();
+      if (trimmed.startsWith("[")) {
+        try {
+          const parsed = JSON.parse(trimmed);
+          if (Array.isArray(parsed)) {
+            argumentsArray = parsed
+              .map((item) => (typeof item === "string" ? item : String(item)))
+              .map((arg) => arg.trim())
+              .filter((arg) => arg.length > 0);
+          }
+        } catch {
+          // JSON parse failed — fall through to line-based parsing
+        }
+      }
+      if (argumentsArray.length === 0) {
+        argumentsArray = trimmed
           .split("\n")
           .map((arg) => arg.trim())
-          .filter((arg) => arg.length > 0)
-      : [];
+          .filter((arg) => arg.length > 0);
+      }
+    }
 
     data.localConfig = {
       command: values.localConfig.command || undefined,

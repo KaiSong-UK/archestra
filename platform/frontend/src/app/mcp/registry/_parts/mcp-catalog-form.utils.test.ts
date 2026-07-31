@@ -1098,4 +1098,77 @@ describe("team access levels", () => {
       { id: "t2", level: "use" },
     ]);
   });
+
+  describe("arguments parsing", () => {
+    const baseValues = {
+      name: "srv",
+      serverType: "local" as const,
+      localConfig: {
+        command: "node",
+        arguments: "",
+        environment: [],
+        envFrom: [],
+        dockerImage: "node:18",
+        transportType: "stdio" as const,
+        httpPort: "",
+        httpPath: "",
+        serviceAccount: "",
+        imagePullSecrets: [],
+      },
+      labels: [],
+      scope: "personal" as const,
+      teams: [],
+    };
+
+    it("parses line-separated arguments", () => {
+      const data = transformFormToApiData({
+        ...baseValues,
+        localConfig: {
+          ...baseValues.localConfig,
+          arguments: "--flag1\nvalue1\n--flag2\nvalue2",
+        },
+      } as McpCatalogFormValues);
+
+      expect(data.localConfig?.arguments).toEqual([
+        "--flag1",
+        "value1",
+        "--flag2",
+        "value2",
+      ]);
+    });
+
+    it("parses JSON array arguments", () => {
+      const data = transformFormToApiData({
+        ...baseValues,
+        localConfig: {
+          ...baseValues.localConfig,
+          arguments: '["--flag1", "value1", "--flag2", "value2"]',
+        },
+      } as McpCatalogFormValues);
+
+      expect(data.localConfig?.arguments).toEqual([
+        "--flag1",
+        "value1",
+        "--flag2",
+        "value2",
+      ]);
+    });
+
+    it("falls back to line parsing for invalid JSON", () => {
+      const data = transformFormToApiData({
+        ...baseValues,
+        localConfig: {
+          ...baseValues.localConfig,
+          arguments: "[invalid json\n--flag1\nvalue1",
+        },
+      } as McpCatalogFormValues);
+
+      expect(data.localConfig?.arguments).toEqual([
+        "[invalid",
+        "json",
+        "--flag1",
+        "value1",
+      ]);
+    });
+  });
 });
